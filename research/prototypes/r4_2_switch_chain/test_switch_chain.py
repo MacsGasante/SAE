@@ -266,16 +266,24 @@ def test_total_variation_rejects_non_probability_distribution() -> None:
 class ControlledRandom(random.Random):
     """Provide deterministic lazy/non-lazy proposals for outcome tests."""
 
-    def __init__(self, *, lazy: bool) -> None:
+    def __init__(
+        self,
+        *,
+        lazy: bool,
+        row_pair: tuple[int, int] = (0, 1),
+    ) -> None:
         super().__init__(0)
         self.lazy = lazy
+        self.row_pair = row_pair
+        self.sample_count = 0
 
     def random(self) -> float:
         return 0.1 if self.lazy else 0.9
 
     def sample(self, population: object, k: int) -> list[int]:
         assert k == 2
-        return [0, 1]
+        self.sample_count += 1
+        return list(self.row_pair if self.sample_count == 1 else (0, 1))
 
 
 def test_random_step_classifies_lazy_hold(
@@ -310,7 +318,7 @@ def test_random_step_classifies_rejected_proposal(
         (0, 1, 0, 1),
     )
     state, outcome = random_step_with_outcome(
-        matrix, ControlledRandom(lazy=False)
+        matrix, ControlledRandom(lazy=False, row_pair=(0, 2))
     )
 
     assert state is matrix
