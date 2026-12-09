@@ -348,6 +348,61 @@ def transition_is_connected(
     return len(visited) == len(transition)
 
 
+
+def distribution_after_steps(
+    transition: tuple[tuple[float, ...], ...],
+    *,
+    initial_index: int,
+    steps: int,
+) -> tuple[float, ...]:
+    """Propagate a point-mass initial distribution through an exact kernel."""
+    if not transition or any(len(row) != len(transition) for row in transition):
+        raise ValueError("transition matrix must be non-empty and square.")
+    if type(initial_index) is not int or not 0 <= initial_index < len(transition):
+        raise ValueError("initial_index must identify a transition state.")
+    if type(steps) is not int or steps < 0:
+        raise ValueError("steps must be a non-negative integer.")
+    if any(
+        not all(value >= 0 for value in row)
+        or abs(sum(row) - 1.0) > 1e-12
+        for row in transition
+    ):
+        raise ValueError("transition matrix must be row-stochastic.")
+
+    distribution = tuple(
+        1.0 if index == initial_index else 0.0
+        for index in range(len(transition))
+    )
+    for _ in range(steps):
+        distribution = tuple(
+            sum(
+                distribution[source] * transition[source][target]
+                for source in range(len(transition))
+            )
+            for target in range(len(transition))
+        )
+
+    return distribution
+
+
+def total_variation_from_uniform(
+    distribution: tuple[float, ...],
+) -> float:
+    """Return total-variation distance from the uniform distribution."""
+    if not distribution:
+        raise ValueError("distribution must not be empty.")
+    if any(value < 0 for value in distribution):
+        raise ValueError("distribution probabilities must be non-negative.")
+    if abs(sum(distribution) - 1.0) > 1e-12:
+        raise ValueError("distribution probabilities must sum to one.")
+
+    uniform_probability = 1.0 / len(distribution)
+    return 0.5 * sum(
+        abs(probability - uniform_probability)
+        for probability in distribution
+    )
+
+
 def transition_diagnostics(
     transition: tuple[tuple[float, ...], ...],
 ) -> dict[str, float | bool]:
@@ -377,6 +432,7 @@ def transition_diagnostics(
 __all__ = [
     "BinaryMatrix",
     "enumerate_fixed_margin_states",
+    "distribution_after_steps",
     "generate_initial_states",
     "hamming_distance",
     "exact_transition_matrix",
@@ -386,6 +442,7 @@ __all__ = [
     "perturb_state",
     "random_step",
     "switch_at",
+    "total_variation_from_uniform",
     "transition_diagnostics",
     "transition_is_connected",
     "validate_matrix",
