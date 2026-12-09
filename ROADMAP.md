@@ -70,12 +70,14 @@ This document describes the long-term evolution of the project.
 
 ### R4 — Advanced Research (active)
 
-- **R4.1 — Historical Frequencies vs Theoretical Null Model: implementation merged; CI green.**
+- **R4.1 — Historical Frequencies vs Theoretical Null Model: complete (implementation, CI, and representative-data performance benchmark).**
   - Compares historical marginal frequencies with independent uniform six-of-90 draws using the pre-specified maximum absolute standardized-deviation statistic.
   - Estimates the null distribution through seeded complete-draw simulations and reports the finite-simulation Monte Carlo p-value.
   - Records the canonical Dataset fingerprint, seed, replicate count, and Research provenance.
   - CLI: `sae research historical-test <csv> --seed <integer> --replicate-count <positive integer> [--format text|json|csv]`.
-  - Remaining: benchmark runtime on a representative historical Dataset before deciding whether to define a default replicate count.
+  - End-to-end benchmark on a 4,314-draw historical Dataset: 2.777 s mean for 100 replicates, 8.740 s mean for 500, 16.673 s mean for 1,000 (three runs each); 85.25 s for 5,000 and 165.87 s for 10,000 (one run each). Maximum RSS remained approximately 26 MB.
+  - Benchmark includes CLI startup, CSV import, fingerprinting, simulation, and report generation; it is not an isolated module benchmark. Full details and caveats are in `specifications/research/historical-null-model.md`.
+  - The replicate count remains explicit. The benchmark does not define a universal default.
 - Implementation must not modify Kernel or Analytics contracts.
 - Research outputs must not be framed as predictions or betting recommendations.
 ---

@@ -16,7 +16,7 @@ Current Version:
 | Kernel     | 🟢 Frozen |
 | Analytics  | 🟢 Implemented |
 | CLI        | 🟢 Implemented |
-| Research   | 🟡 R4.1 implemented; historical-data benchmark pending |
+| Research   | 🟢 R4.1 implemented and historical-data benchmark completed |
 
 ---
 
@@ -39,8 +39,8 @@ Current Version:
 | Component          | Status |
 | ------------------ | ------ |
 | A1 — Frequency     | ✅ Implemented |
-| A2 — Delay         | ✅ Implemented |
-| A3 — Probability   | ✅ Implemented |
+| A2 — Delay          | ✅ Implemented |
+| A3 — Probability    | ✅ Implemented |
 
 ---
 
@@ -69,7 +69,7 @@ Current Version:
 | R3.1 — Research reporting core | ✅ Complete |
 | R3.2 — Research CLI integration | ✅ Complete |
 | R3.3 — End-to-end integration and validation | ✅ Complete |
-| R4.1 — Historical frequencies vs null model | 🟡 Merged; CI green; benchmark pending |
+| R4.1 — Historical frequencies vs null model | 🟢 Implemented; CI green; historical-data benchmark complete |
 
 R2 provides `MonteCarloDrawSimulation`, a seeded simulation of independent six-number draws. It requires an explicit random seed, validates its draw-count configuration, and returns an immutable result with provenance. It does not consume historical Dataset data, predict official draws, or recommend bets.
 
@@ -77,7 +77,9 @@ R3.1 adds a dedicated Research reporting model and text, JSON, and CSV renderers
 
 R3.3 is complete: the end-to-end CLI-to-module-to-result-to-report path is covered by integration tests for reproducibility, seed/configuration provenance, frequency invariants, and CSV title preservation. The PR and post-merge CI passed.
 
-R4.1 now includes `HistoricalFrequencyNullModel`, a seeded Monte Carlo test comparing historical marginal frequencies against independent uniform six-of-90 draws. It reports the maximum absolute standardized deviation, exceedance count, finite-simulation p-value, observed frequencies, canonical Dataset fingerprint, seed, replicate count, and provenance. The CLI supports text, JSON, and CSV. The replicate count is required explicitly; no default is set until a representative historical Dataset benchmark is completed. PR #31 is merged and the post-merge GitHub Actions workflow passed. A runtime benchmark on the user's representative historical Dataset remains pending because no historical CSV is committed in the repository.
+R4.1 includes `HistoricalFrequencyNullModel`, a seeded Monte Carlo test comparing historical marginal frequencies against independent uniform six-of-90 draws. It reports the maximum absolute standardized deviation, exceedance count, finite-simulation p-value, observed frequencies, canonical Dataset fingerprint, seed, replicate count, and provenance. The CLI supports text, JSON, and CSV. The replicate count remains explicit; no default is defined.
+
+A representative end-to-end CLI benchmark was completed on the user's historical CSV Dataset (4,314 draws), with seed 1729 and JSON output. Mean elapsed times were 2.777 s for 100 replicates, 8.740 s for 500, and 16.673 s for 1,000 (three runs each); single runs took 85.25 s for 5,000 and 165.87 s for 10,000. Maximum RSS remained between 26,328 and 26,528 KB. These measurements include startup, CSV import, fingerprinting, simulation, and report generation; they are not isolated module timings. Full conditions and caveats are documented in `specifications/research/historical-null-model.md`. PR #31 is merged and post-merge CI passed.
 
 ---
 
@@ -110,18 +112,20 @@ R4.1 now includes `HistoricalFrequencyNullModel`, a seeded Monte Carlo test comp
 | MyPy                   | ✅     |
 | Pytest                 | ✅     |
 | Overall Coverage ≥ 97% | ✅     |
-| Kernel Coverage = 100%  | ✅     |
+| Kernel Coverage = 100% | ✅     |
 | GitHub Actions         | ✅     |
-| Documentation          | 🟡 R4.1 implementation documented; benchmark procedure pending |
+| Documentation          | 🟢 R4.1 implementation and representative historical-data benchmark documented |
 
 ---
 
 # Current Focus
 
-R4.1 implementation is merged into `main` and verified by green post-merge CI. The historical-data test uses a pre-specified omnibus statistic and a seeded Monte Carlo null distribution. Kernel and Analytics contracts remain unchanged. No conclusion about the official historical Dataset is claimed until the CLI is run on that Dataset and its result is reviewed.
+R4.1 implementation is merged into `main`, its post-merge CI is green, and its end-to-end performance benchmark has been completed on a representative 4,314-draw historical Dataset. The measured runtime scales approximately linearly across the tested replicate counts, while maximum RSS remained around 26 MB in the observed runs. The benchmark does not justify a universal default replicate count: the CLI continues to require an explicit seed and replicate count. Kernel and Analytics contracts remain unchanged.
+
+The benchmark command output was redirected to `/dev/null`; this exercise measured execution time and memory, not the statistical result for the historical Dataset. No inference about the historical draw process is made here.
 
 The full quality pipeline is run through `make check`. Local checks are not claimed unless actually executed.
 
 Last update:
 
-C3 Reporting and Research R0–R3.3 are complete. R4.1 — Historical Frequencies vs Theoretical Null Model — has an initial implementation and CLI integration; Only the representative historical-data runtime benchmark remains pending.
+R4.1 — Historical Frequencies vs Theoretical Null Model — implementation, CI verification, and representative historical-data performance benchmark are complete. No default replicate count has been introduced.
