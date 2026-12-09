@@ -147,8 +147,8 @@ def pairwise_cooccurrence_l1_distance(
     if validate_matrix(left) != validate_matrix(right):
         raise ValueError("matrices must have identical shapes.")
 
-    if margins(left)[1] != margins(right)[1]:
-        raise ValueError("matrices must have identical column margins.")
+    if margins(left) != margins(right):
+        raise ValueError("matrices must have identical row and column margins.")
 
     left_counts = pairwise_cooccurrence_counts(left)
     right_counts = pairwise_cooccurrence_counts(right)
