@@ -35,34 +35,15 @@ and between generated states. These are deterministic perturbations, not indepen
 samples from the uniform fixed-margin distribution and not evidence of stationarity.
 
 Pairwise co-occurrence counts are returned in lexicographic unordered-column-pair order.
-The L1 profile distance is descriptive and is only compared when column margins match.
+The L1 profile distance is descriptive and is only compared when both row and column
+margins match.
+
+For tiny enumerated spaces, the exact transition matrix can propagate a point-mass
+initial distribution. Total-variation distance from the exact uniform stationary
+distribution provides a finite-state mixing diagnostic without Monte Carlo noise.
+This calculation is intentionally limited to toy spaces.
 
 This prototype still does not implement burn-in selection, convergence diagnostics,
 effective sample size, reference/calibration streams, or p-values. Passing its tests
 validates only the tested mechanics on toy spaces; it does not establish mixing on the
 historical Dataset.
-
-## Finite-state mixing experiments
-
-The mixing_experiments.py module adds deterministic chain runs for tiny
-enumerated spaces. It records a fixed number of post-burn-in samples, with an
-explicit thinning interval, and reports the fraction of all transitions that
-changed the state. The denominator includes lazy holds and rejected proposals.
-
-The module also compares empirical state occupancy with the exact uniform law
-and measures the maximum pairwise total-variation distance between exact chain
-distributions started from different states. The latter is a deterministic
-sensitivity diagnostic for a finite toy kernel.
-
-These quantities answer different questions:
-
-- exact convergence describes the transition kernel without Monte Carlo noise;
-- empirical occupancy includes finite-run error and autocorrelation;
-- agreement on a tiny space does not establish adequate mixing on the historical
-  fixed-margin space.
-
-Run both prototype test modules from the repository root:
-
-```bash
-pytest research/prototypes/r4_2_switch_chain -q
-```
