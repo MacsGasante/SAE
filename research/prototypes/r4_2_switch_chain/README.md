@@ -47,3 +47,23 @@ This prototype still does not implement burn-in selection, convergence diagnosti
 effective sample size, reference/calibration streams, or p-values. Passing its tests
 validates only the tested mechanics on toy spaces; it does not establish mixing on the
 historical Dataset.
+
+
+## Empirical toy-chain experiments
+
+The prototype also exposes a reproducible single-chain runner with explicit
+burn-in proposal count, retained sample count, thinning interval, and seed.
+It returns the retained matrices and the accepted-switch count. The latter is
+reported as a count only: lazy stays and invalid proposals are not separately
+classified yet, so it must not be interpreted as a complete proposal diagnostic.
+
+For enumerated toy spaces, retained samples can be mapped to an empirical
+state distribution and compared with the exact uniform stationary distribution
+using total-variation distance. Tests exercise reproducibility, margin
+preservation, two different starting states, and a coarse fixed-seed
+distributional tolerance.
+
+These toy experiments are implementation checks, not a general convergence
+guarantee. Their sample-size and distance thresholds are test fixtures, not
+recommended production settings. They say nothing conclusive about mixing on
+the 4,314-draw historical matrix or whether diagnostics cover all 4,005 pairs.
