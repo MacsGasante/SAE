@@ -2,7 +2,7 @@
 
 Version: 0.1
 
-Status: Implemented in the Research layer; validation pending CI review
+Status: Implemented; benchmark completed on a representative historical Dataset
 
 ---
 
@@ -45,7 +45,7 @@ p_hat = (R + 1) / (B + 1).
 
 The +1 correction avoids a reported p-value of zero and treats the observed statistic consistently with the finite Monte Carlo reference sample. Equality counts as an exceedance. The result must report B, R, the seed, the observed statistic, and p_hat. It must describe p_hat as a Monte Carlo estimate, not an exact probability.
 
-The random seed must be explicitly supplied and recorded. The simulation count B must be an explicit positive configuration value and is therefore required on the CLI; no default is supplied until a benchmark on a representative historical Dataset justifies one. The implementation must not silently change B, seed, or the analysis window.
+The random seed must be explicitly supplied and recorded. The simulation count B must be an explicit positive configuration value and is therefore required on the CLI; no default is supplied. The benchmark below informs runtime expectations but does not establish a universally appropriate statistical default. The implementation must not silently change B, seed, or the analysis window.
 
 ## Dataset and provenance
 
@@ -74,7 +74,35 @@ The six numbers within each draw are sampled without replacement and therefore a
 - R is an integer in [0, B] and p_hat equals (R + 1)/(B + 1).
 - Invalid input types, empty Datasets, invalid B values, and missing/invalid seeds fail clearly; booleans are not accepted as integers.
 - Tests use small controlled examples and deterministic seeds; the full CI must verify typing, lint, coverage, and regression safety.
-- No default replicate count is currently defined. Runtime and memory must be benchmarked on a representative historical Dataset before considering one. If performance is insufficient, optimize the implementation without changing the declared null model or statistic.
+- Runtime and memory have been benchmarked on a representative historical Dataset; results and limitations are recorded below. No default replicate count is defined.
+
+## Performance benchmark
+
+A command-line, end-to-end benchmark was run against the user's representative historical CSV file, containing 4,314 draws, using Python 3.12.3, seed `1729`, and JSON output. The command measured was:
+
+```bash
+/usr/bin/time -f "elapsed=%e s max_rss=%M KB" \
+    sae research historical-test superenalotto.csv \
+        --seed 1729 \
+        --replicate-count <B> \
+        --format json > /dev/null
+```
+
+For B = 100, 500, and 1,000, three runs were performed and the arithmetic mean elapsed time is reported. For B = 5,000 and 10,000, one run was performed.
+
+| Replicate count (B) | Mean / observed elapsed time | Maximum RSS |
+| ---: | ---: | ---: |
+| 100 | 2.777 s (mean of 3 runs) | 26,448 KB |
+| 500 | 8.740 s (mean of 3 runs) | 26,328 KB |
+| 1,000 | 16.673 s (mean of 3 runs) | 26,528 KB |
+| 5,000 | 85.25 s (single run) | 26,336 KB |
+| 10,000 | 165.87 s (single run) | 26,328 KB |
+
+The measurements show approximately linear elapsed-time growth at higher replicate counts. The observed maximum resident set size remained close to 26 MB across all tested configurations; this is an observation from these runs, not proof that memory use is constant for all workloads or that no memory leak exists.
+
+These are end-to-end CLI measurements. They include Python/CLI startup, CSV import, Dataset fingerprinting, Monte Carlo execution, and report generation. They do not isolate the runtime of the research module itself. The benchmark was run on a local environment; hardware details and repeated-run distributions for 5,000 and 10,000 replicates were not recorded, so the timings should be treated as indicative rather than portable performance guarantees.
+
+The results establish that 10,000 replicates are operationally feasible for this 4,314-draw Dataset in the measured environment (about 2 minutes 46 seconds). They do not, by themselves, determine the statistically appropriate replicate count for every research question. The CLI therefore continues to require an explicit `--replicate-count`; no default is introduced by this benchmark.
 
 ## Architectural boundaries
 
@@ -92,11 +120,11 @@ sae research historical-test storico.csv --seed 1729 --replicate-count 999 --for
 
 `--seed` and `--replicate-count` are required. Output uses the existing Research reporting boundary and supports `text`, `json`, and `csv`. The observed Dataset fingerprint is verified against the experiment before execution. The existing `sae research simulate` module is unchanged.
 
-## Acceptance criteria for implementation
+## Acceptance criteria for implementation and validation
 
 1. Implemented: statistic and null simulation follow the pre-specified method.
 2. Implemented: input/configuration/seed provenance and Dataset fingerprint are recorded.
 3. Implemented: output uses the Research reporting boundary and supports text/JSON/CSV.
 4. Implemented: focused unit and CLI tests cover determinism, invariants, validation, and report provenance.
-5. Pending: benchmark runtime on a representative historical Dataset before considering a default replicate count.
-6. Pending: verify the pull-request CI and review the complete change set.
+5. Complete: end-to-end runtime and memory benchmark performed on a representative 4,314-draw historical Dataset; measurements recorded above.
+6. Complete: implementation PR merged and post-merge CI verified green (PR #31; subsequent documentation/status updates do not alter the implementation).
