@@ -116,6 +116,122 @@ def random_step(
     return switch_at(matrix, row_a, row_b, column_a, column_b)
 
 
+
+def hamming_distance(left: BinaryMatrix, right: BinaryMatrix) -> int:
+    """Count differing cells between two matrices with the same shape."""
+    if validate_matrix(left) != validate_matrix(right):
+        raise ValueError("matrices must have identical shapes.")
+
+    return sum(
+        left_value != right_value
+        for left_row, right_row in zip(left, right, strict=True)
+        for left_value, right_value in zip(left_row, right_row, strict=True)
+    )
+
+
+def pairwise_cooccurrence_counts(matrix: BinaryMatrix) -> tuple[int, ...]:
+    """Return co-occurrence counts in lexicographic unordered-column-pair order."""
+    _, column_count = validate_matrix(matrix)
+    return tuple(
+        sum(row[left] * row[right] for row in matrix)
+        for left, right in combinations(range(column_count), 2)
+    )
+
+
+def pairwise_cooccurrence_l1_distance(
+    left: BinaryMatrix,
+    right: BinaryMatrix,
+) -> int:
+    """Return the L1 distance between the pairwise co-occurrence profiles."""
+    if validate_matrix(left) != validate_matrix(right):
+        raise ValueError("matrices must have identical shapes.")
+
+    if margins(left)[1] != margins(right)[1]:
+        raise ValueError("matrices must have identical column margins.")
+
+    left_counts = pairwise_cooccurrence_counts(left)
+    right_counts = pairwise_cooccurrence_counts(right)
+    return sum(abs(a - b) for a, b in zip(left_counts, right_counts, strict=True))
+
+
+def perturb_state(
+    matrix: BinaryMatrix,
+    *,
+    seed: int,
+    proposal_count: int,
+) -> tuple[BinaryMatrix, int]:
+    """Run a deterministic number of lazy proposals from a valid initial state."""
+    validate_matrix(matrix)
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer.")
+    if type(proposal_count) is not int or proposal_count < 0:
+        raise ValueError("proposal_count must be a non-negative integer.")
+
+    generator = random.Random(seed)
+    state = matrix
+    accepted_switches = 0
+    for _ in range(proposal_count):
+        state, accepted = random_step(state, generator)
+        accepted_switches += accepted
+
+    if margins(state) != margins(matrix):
+        raise AssertionError("perturbation changed fixed margins.")
+
+    return state, accepted_switches
+
+
+def generate_initial_states(
+    matrix: BinaryMatrix,
+    *,
+    seeds: tuple[int, ...],
+    proposal_count: int,
+    minimum_hamming_fraction: float,
+) -> tuple[BinaryMatrix, ...]:
+    """Generate distinct deterministic initial states meeting a dispersion floor.
+
+    Every chain is independently replayed from the supplied base matrix with its
+    own seed. This creates reproducible dispersed starts, not independent draws
+    from the uniform fixed-margin distribution.
+    """
+    row_count, column_count = validate_matrix(matrix)
+    if not isinstance(seeds, tuple) or not seeds:
+        raise ValueError("seeds must be a non-empty tuple.")
+    if any(type(seed) is not int for seed in seeds) or len(set(seeds)) != len(seeds):
+        raise ValueError("seeds must contain distinct integers.")
+    if type(proposal_count) is not int or proposal_count < 1:
+        raise ValueError("proposal_count must be a positive integer.")
+    if (
+        isinstance(minimum_hamming_fraction, bool)
+        or not isinstance(minimum_hamming_fraction, (int, float))
+        or not 0 < minimum_hamming_fraction <= 1
+    ):
+        raise ValueError("minimum_hamming_fraction must be in (0, 1].")
+
+    minimum_distance = int(
+        (row_count * column_count * minimum_hamming_fraction) + 0.999999999
+    )
+    states: list[BinaryMatrix] = []
+    for seed in seeds:
+        state, _ = perturb_state(
+            matrix,
+            seed=seed,
+            proposal_count=proposal_count,
+        )
+        if hamming_distance(matrix, state) < minimum_distance:
+            raise ValueError(
+                f"seed {seed} did not reach the required Hamming distance "
+                f"of {minimum_distance} cells from the base state."
+            )
+        if any(hamming_distance(state, previous) < minimum_distance for previous in states):
+            raise ValueError(
+                f"seed {seed} did not reach the required distance from "
+                "every previously generated initial state."
+            )
+        states.append(state)
+
+    return tuple(states)
+
+
 def enumerate_fixed_margin_states(
     row_count: int,
     column_count: int,
@@ -257,8 +373,13 @@ def transition_diagnostics(
 __all__ = [
     "BinaryMatrix",
     "enumerate_fixed_margin_states",
+    "generate_initial_states",
+    "hamming_distance",
     "exact_transition_matrix",
     "margins",
+    "pairwise_cooccurrence_counts",
+    "pairwise_cooccurrence_l1_distance",
+    "perturb_state",
     "random_step",
     "switch_at",
     "transition_diagnostics",
