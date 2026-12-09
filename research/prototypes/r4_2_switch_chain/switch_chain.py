@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import random
 from itertools import combinations, product
-from math import comb
 
 BinaryMatrix = tuple[tuple[int, ...], ...]
 
@@ -27,7 +26,11 @@ def validate_matrix(matrix: BinaryMatrix) -> tuple[int, int]:
     if any(len(row) != column_count for row in matrix):
         raise ValueError("matrix must be rectangular.")
 
-    if any(type(value) is not int or value not in (0, 1) for row in matrix for value in row):
+    if any(
+        type(value) is not int or value not in (0, 1)
+        for row in matrix
+        for value in row
+    ):
         raise ValueError("matrix entries must be integer 0 or 1.")
 
     return len(matrix), column_count
@@ -239,7 +242,9 @@ def transition_diagnostics(
         for row in range(size)
         for column in range(size)
     )
-    minimum_diagonal = min(transition[index][index] for index in range(size)
+    minimum_diagonal = min(
+        transition[index][index] for index in range(size)
+    )
 
     return {
         "row_sum_error": row_sum_error,
