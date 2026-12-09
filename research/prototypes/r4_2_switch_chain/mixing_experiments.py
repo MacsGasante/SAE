@@ -31,6 +31,18 @@ class ChainRun:
     accepted_switches: int
 
     @property
+    def non_lazy_proposals(self) -> int:
+        """Number of proposals that reached the switch validity check."""
+        return self.rejected_proposals + self.accepted_switches
+
+    @property
+    def proposal_acceptance_rate(self) -> float:
+        """Accepted switches divided by non-lazy proposals."""
+        if self.non_lazy_proposals == 0:
+            return 0.0
+        return self.accepted_switches / self.non_lazy_proposals
+
+    @property
     def switch_transition_rate(self) -> float:
         """Fraction of all transitions that changed the state by a switch."""
         if self.transition_count == 0:
@@ -49,8 +61,9 @@ def run_chain(
     """Run a seeded chain and retain post-burn-in samples at a fixed interval.
 
     Each retained sample is recorded after exactly thinning transitions.
-    The accepted-transition rate uses all transitions, including lazy holds
-    and rejected proposals, as its denominator.
+    The proposal acceptance rate excludes lazy holds and uses only proposals
+    checked against the 2×2 switch condition. The switch transition rate uses
+    all transitions, including lazy holds, as its denominator.
     """
     validate_matrix(initial_state)
     if type(seed) is not int:
