@@ -110,3 +110,105 @@ def test_enumerator_rejects_incompatible_margins() -> None:
 def test_matrix_rejects_boolean_entries() -> None:
     with pytest.raises(ValueError, match="integer 0 or 1"):
         margins(((True, 0), (0, 1)))  # type: ignore[arg-type]
+
+
+
+def test_hamming_distance_counts_cell_differences() -> None:
+    left = ((1, 0), (0, 1))
+    right = ((0, 1), (1, 0))
+
+    from switch_chain import hamming_distance
+
+    assert hamming_distance(left, right) == 4
+
+
+def test_pairwise_cooccurrence_counts_have_expected_order() -> None:
+    from switch_chain import pairwise_cooccurrence_counts
+
+    matrix = ((1, 1, 0), (1, 0, 1), (0, 1, 1))
+    assert pairwise_cooccurrence_counts(matrix) == (1, 1, 1)
+
+
+def test_pairwise_profile_distance_compares_matrices_with_same_margins() -> None:
+    from switch_chain import pairwise_cooccurrence_l1_distance
+
+    left = (
+        (1, 1, 0, 0),
+        (0, 0, 1, 1),
+        (1, 0, 1, 0),
+        (0, 1, 0, 1),
+    )
+    right = (
+        (1, 0, 1, 0),
+        (0, 1, 0, 1),
+        (1, 0, 0, 1),
+        (0, 1, 1, 0),
+    )
+
+    assert margins(left) == margins(right)
+    assert pairwise_cooccurrence_l1_distance(left, right) == 4
+
+
+def test_perturbation_is_reproducible_and_preserves_margins(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    from switch_chain import perturb_state
+
+    first, first_accepted = perturb_state(
+        checkerboard_matrix, seed=20261209, proposal_count=500
+    )
+    second, second_accepted = perturb_state(
+        checkerboard_matrix, seed=20261209, proposal_count=500
+    )
+
+    assert first == second
+    assert first_accepted == second_accepted
+    assert margins(first) == margins(checkerboard_matrix)
+
+
+def test_initial_state_generation_is_reproducible_and_dispersion_checked(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    from switch_chain import generate_initial_states, hamming_distance
+
+    states = generate_initial_states(
+        checkerboard_matrix,
+        seeds=(11,),
+        proposal_count=500,
+        minimum_hamming_fraction=0.05,
+    )
+    repeated = generate_initial_states(
+        checkerboard_matrix,
+        seeds=(11,),
+        proposal_count=500,
+        minimum_hamming_fraction=0.05,
+    )
+
+    assert states == repeated
+    assert len(states) == 1
+    assert hamming_distance(checkerboard_matrix, states[0]) >= 1
+    assert margins(states[0]) == margins(checkerboard_matrix)
+
+
+def test_initial_state_generation_rejects_duplicate_seeds(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    from switch_chain import generate_initial_states
+
+    with pytest.raises(ValueError, match="distinct integers"):
+        generate_initial_states(
+            checkerboard_matrix,
+            seeds=(7, 7),
+            proposal_count=100,
+            minimum_hamming_fraction=0.05,
+        )
+
+
+def test_pairwise_profile_distance_rejects_different_column_margins() -> None:
+    from switch_chain import pairwise_cooccurrence_l1_distance
+
+    with pytest.raises(ValueError, match="column margins"):
+        pairwise_cooccurrence_l1_distance(
+            ((1, 1, 0), (0, 0, 1)),
+            ((1, 0, 1), (0, 1, 0)),
+        )
