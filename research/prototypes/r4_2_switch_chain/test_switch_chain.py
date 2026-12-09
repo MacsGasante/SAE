@@ -10,6 +10,8 @@ from switch_chain import (
     exact_transition_matrix,
     margins,
     random_step,
+    random_step_with_outcome,
+    TransitionOutcome,
     switch_at,
     transition_diagnostics,
 )
@@ -258,3 +260,58 @@ def test_total_variation_rejects_non_probability_distribution() -> None:
 
     with pytest.raises(ValueError, match="sum to one"):
         total_variation_from_uniform((0.2, 0.2))
+
+
+
+class ControlledRandom(random.Random):
+    """Provide deterministic lazy/non-lazy proposals for outcome tests."""
+
+    def __init__(self, *, lazy: bool) -> None:
+        super().__init__(0)
+        self.lazy = lazy
+
+    def random(self) -> float:
+        return 0.1 if self.lazy else 0.9
+
+    def sample(self, population: object, k: int) -> list[int]:
+        assert k == 2
+        return [0, 1]
+
+
+def test_random_step_classifies_lazy_hold(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    state, outcome = random_step_with_outcome(
+        checkerboard_matrix, ControlledRandom(lazy=True)
+    )
+
+    assert state is checkerboard_matrix
+    assert outcome is TransitionOutcome.LAZY_HOLD
+
+
+def test_random_step_classifies_accepted_switch(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    state, outcome = random_step_with_outcome(
+        checkerboard_matrix, ControlledRandom(lazy=False)
+    )
+
+    assert state != checkerboard_matrix
+    assert outcome is TransitionOutcome.ACCEPTED_SWITCH
+
+
+def test_random_step_classifies_rejected_proposal(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    matrix = (
+        (1, 0, 0, 1),
+        (0, 1, 1, 0),
+        (1, 0, 1, 0),
+        (0, 1, 0, 1),
+    )
+    state, outcome = random_step_with_outcome(
+        matrix, ControlledRandom(lazy=False)
+    )
+
+    assert state is matrix
+    assert outcome is TransitionOutcome.REJECTED_PROPOSAL
