@@ -35,8 +35,20 @@ def test_chain_run_is_reproducible_and_accounts_for_transitions(
     assert first == repeated
     assert len(first.samples) == 100
     assert first.transition_count == 250
-    assert 0 <= first.accepted_switches <= first.transition_count
-    assert 0 <= first.accepted_transition_rate <= 1
+    assert (
+        first.lazy_holds
+        + first.rejected_proposals
+        + first.accepted_switches
+        == first.transition_count
+    )
+    assert first.non_lazy_proposals == (
+        first.rejected_proposals + first.accepted_switches
+    )
+    assert 0 <= first.proposal_acceptance_rate <= 1
+    assert 0 <= first.switch_transition_rate <= 1
+    assert first.proposal_acceptance_rate == pytest.approx(
+        first.accepted_switches / first.non_lazy_proposals
+    )
     assert all(margins(sample) == margins(toy_space[0]) for sample in first.samples)
 
 
@@ -130,3 +142,26 @@ def test_chain_run_rejects_invalid_sampling_parameters(
             burn_in=burn_in,
             thinning=thinning,
         )
+
+
+
+def test_chain_runner_classifies_all_transition_outcomes(
+    toy_space: tuple[tuple[tuple[int, ...], ...], ...],
+) -> None:
+    result = run_chain(
+        toy_space[0],
+        seed=41027,
+        sample_count=500,
+        burn_in=100,
+        thinning=1,
+    )
+
+    assert result.transition_count == 600
+    assert (
+        result.lazy_holds
+        + result.rejected_proposals
+        + result.accepted_switches
+        == 600
+    )
+    assert result.lazy_holds > 0
+    assert result.accepted_switches > 0
