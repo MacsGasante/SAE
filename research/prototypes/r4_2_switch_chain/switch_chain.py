@@ -6,6 +6,7 @@ This module is exploratory research code, not part of the SAE runtime package.
 from __future__ import annotations
 
 import random
+from enum import Enum
 from itertools import combinations, product
 from math import ceil
 
@@ -97,22 +98,45 @@ def switch_at(
     return switched, True
 
 
-def random_step(
+class TransitionOutcome(str, Enum):
+    """Classification of one attempted Markov-chain transition."""
+
+    LAZY_HOLD = "lazy_hold"
+    REJECTED_PROPOSAL = "rejected_proposal"
+    ACCEPTED_SWITCH = "accepted_switch"
+
+
+def random_step_with_outcome(
     matrix: BinaryMatrix,
     generator: random.Random,
-) -> tuple[BinaryMatrix, bool]:
-    """Perform one lazy random transition using the specified symmetric proposal."""
+) -> tuple[BinaryMatrix, TransitionOutcome]:
+    """Perform one transition and classify why the state did or did not change."""
     row_count, column_count = validate_matrix(matrix)
 
     if not isinstance(generator, random.Random):
         raise TypeError("generator must be an instance of random.Random.")
 
     if generator.random() < 0.5 or row_count < 2 or column_count < 2:
-        return matrix, False
+        return matrix, TransitionOutcome.LAZY_HOLD
 
     row_a, row_b = generator.sample(range(row_count), 2)
     column_a, column_b = generator.sample(range(column_count), 2)
-    return switch_at(matrix, row_a, row_b, column_a, column_b)
+    next_state, accepted = switch_at(matrix, row_a, row_b, column_a, column_b)
+    outcome = (
+        TransitionOutcome.ACCEPTED_SWITCH
+        if accepted
+        else TransitionOutcome.REJECTED_PROPOSAL
+    )
+    return next_state, outcome
+
+
+def random_step(
+    matrix: BinaryMatrix,
+    generator: random.Random,
+) -> tuple[BinaryMatrix, bool]:
+    """Perform one lazy random transition, returning whether a switch occurred."""
+    next_state, outcome = random_step_with_outcome(matrix, generator)
+    return next_state, outcome is TransitionOutcome.ACCEPTED_SWITCH
 
 
 def hamming_distance(left: BinaryMatrix, right: BinaryMatrix) -> int:
@@ -390,77 +414,6 @@ def total_variation_from_uniform(
     )
 
 
-def simulate_chain(
-    initial_state: BinaryMatrix,
-    *,
-    seed: int,
-    burn_in_proposals: int,
-    sample_count: int,
-    thinning: int,
-) -> tuple[tuple[BinaryMatrix, ...], int]:
-    """Run one reproducible chain and retain states at an explicit schedule.
-
-    Returns retained states and the number of accepted switches. The acceptance
-    count is not an acceptance probability: all lazy stays and invalid proposals
-    remain in the denominator of the proposal count.
-    """
-    validate_matrix(initial_state)
-    if type(seed) is not int:
-        raise ValueError("seed must be an integer.")
-    if type(burn_in_proposals) is not int or burn_in_proposals < 0:
-        raise ValueError("burn_in_proposals must be a non-negative integer.")
-    if type(sample_count) is not int or sample_count < 1:
-        raise ValueError("sample_count must be a positive integer.")
-    if type(thinning) is not int or thinning < 1:
-        raise ValueError("thinning must be a positive integer.")
-
-    generator = random.Random(seed)
-    state = initial_state
-    accepted_switches = 0
-
-    for _ in range(burn_in_proposals):
-        state, accepted = random_step(state, generator)
-        accepted_switches += accepted
-
-    retained: list[BinaryMatrix] = []
-    for _ in range(sample_count):
-        for _ in range(thinning):
-            state, accepted = random_step(state, generator)
-            accepted_switches += accepted
-        retained.append(state)
-
-    return tuple(retained), accepted_switches
-
-
-def empirical_state_distribution(
-    samples: tuple[BinaryMatrix, ...],
-    state_space: tuple[BinaryMatrix, ...],
-) -> tuple[float, ...]:
-    """Return empirical probabilities in the supplied exact state-space order."""
-    if not samples:
-        raise ValueError("samples must not be empty.")
-    if not state_space or len(set(state_space)) != len(state_space):
-        raise ValueError("state_space must be non-empty and contain unique states.")
-
-    shape = validate_matrix(state_space[0])
-    expected_margins = margins(state_space[0])
-    if any(
-        validate_matrix(state) != shape or margins(state) != expected_margins
-        for state in state_space
-    ):
-        raise ValueError("state_space matrices must share shape and margins.")
-
-    state_indices = {state: index for index, state in enumerate(state_space)}
-    counts = [0] * len(state_space)
-    for sample in samples:
-        if sample not in state_indices:
-            raise ValueError("every sample must belong to state_space.")
-        counts[state_indices[sample]] += 1
-
-    sample_count = len(samples)
-    return tuple(count / sample_count for count in counts)
-
-
 def transition_diagnostics(
     transition: tuple[tuple[float, ...], ...],
 ) -> dict[str, float | bool]:
@@ -497,6 +450,8 @@ __all__ = [
     "pairwise_cooccurrence_l1_distance",
     "perturb_state",
     "random_step",
+    "random_step_with_outcome",
+    "TransitionOutcome",
     "switch_at",
     "total_variation_from_uniform",
     "transition_diagnostics",
