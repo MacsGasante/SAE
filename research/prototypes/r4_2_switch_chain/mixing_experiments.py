@@ -6,8 +6,8 @@ for the historical Dataset's state space.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import random
+from dataclasses import dataclass
 
 from switch_chain import (
     BinaryMatrix,
@@ -98,11 +98,12 @@ def empirical_state_distribution(
     expected_shape = validate_matrix(state_space[0])
     expected_margins = margins(state_space[0])
     if any(
-        validate_matrix(state) != expected_shape
-        or margins(state) != expected_margins
+        validate_matrix(state) != expected_shape or margins(state) != expected_margins
         for state in state_space
     ):
-        raise ValueError("state_space must contain states with identical shape and margins.")
+        raise ValueError(
+            "state_space must contain states with identical shape and margins."
+        )
 
     state_indices = {state: index for index, state in enumerate(state_space)}
     counts = [0] * len(state_space)

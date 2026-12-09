@@ -6,8 +6,8 @@ This module is exploratory research code, not part of the SAE runtime package.
 from __future__ import annotations
 
 import random
-from math import ceil
 from itertools import combinations, product
+from math import ceil
 
 BinaryMatrix = tuple[tuple[int, ...], ...]
 
@@ -28,9 +28,7 @@ def validate_matrix(matrix: BinaryMatrix) -> tuple[int, int]:
         raise ValueError("matrix must be rectangular.")
 
     if any(
-        type(value) is not int or value not in (0, 1)
-        for row in matrix
-        for value in row
+        type(value) is not int or value not in (0, 1) for row in matrix for value in row
     ):
         raise ValueError("matrix entries must be integer 0 or 1.")
 
@@ -81,9 +79,9 @@ def switch_at(
     bottom_left = matrix[row_b][column_a]
     bottom_right = matrix[row_b][column_b]
 
-    checkerboard = (
-        (top_left, top_right, bottom_left, bottom_right)
-        in ((1, 0, 0, 1), (0, 1, 1, 0))
+    checkerboard = (top_left, top_right, bottom_left, bottom_right) in (
+        (1, 0, 0, 1),
+        (0, 1, 1, 0),
     )
     if not checkerboard:
         return matrix, False
@@ -115,7 +113,6 @@ def random_step(
     row_a, row_b = generator.sample(range(row_count), 2)
     column_a, column_b = generator.sample(range(column_count), 2)
     return switch_at(matrix, row_a, row_b, column_a, column_b)
-
 
 
 def hamming_distance(left: BinaryMatrix, right: BinaryMatrix) -> int:
@@ -208,9 +205,7 @@ def generate_initial_states(
     ):
         raise ValueError("minimum_hamming_fraction must be in (0, 1].")
 
-    minimum_distance = ceil(
-        row_count * column_count * minimum_hamming_fraction
-    )
+    minimum_distance = ceil(row_count * column_count * minimum_hamming_fraction)
     states: list[BinaryMatrix] = []
     for seed in seeds:
         state, _ = perturb_state(
@@ -224,8 +219,7 @@ def generate_initial_states(
                 f"of {minimum_distance} cells from the base state."
             )
         if any(
-            hamming_distance(state, previous) < minimum_distance
-            for previous in states
+            hamming_distance(state, previous) < minimum_distance for previous in states
         ):
             raise ValueError(
                 f"seed {seed} did not reach the required distance from "
@@ -301,10 +295,7 @@ def exact_transition_matrix(
     row_count, column_count = shape
     row_pairs = tuple(combinations(range(row_count), 2))
     column_pairs = tuple(combinations(range(column_count), 2))
-    transition = [
-        [0.0 for _ in states]
-        for _ in states
-    ]
+    transition = [[0.0 for _ in states] for _ in states]
 
     if not row_pairs or not column_pairs:
         for index in range(len(states)):
@@ -348,7 +339,6 @@ def transition_is_connected(
     return len(visited) == len(transition)
 
 
-
 def distribution_after_steps(
     transition: tuple[tuple[float, ...], ...],
     *,
@@ -363,15 +353,13 @@ def distribution_after_steps(
     if type(steps) is not int or steps < 0:
         raise ValueError("steps must be a non-negative integer.")
     if any(
-        not all(value >= 0 for value in row)
-        or abs(sum(row) - 1.0) > 1e-12
+        not all(value >= 0 for value in row) or abs(sum(row) - 1.0) > 1e-12
         for row in transition
     ):
         raise ValueError("transition matrix must be row-stochastic.")
 
     distribution = tuple(
-        1.0 if index == initial_index else 0.0
-        for index in range(len(transition))
+        1.0 if index == initial_index else 0.0 for index in range(len(transition))
     )
     for _ in range(steps):
         distribution = tuple(
@@ -398,10 +386,8 @@ def total_variation_from_uniform(
 
     uniform_probability = 1.0 / len(distribution)
     return 0.5 * sum(
-        abs(probability - uniform_probability)
-        for probability in distribution
+        abs(probability - uniform_probability) for probability in distribution
     )
-
 
 
 def simulate_chain(
@@ -474,6 +460,7 @@ def empirical_state_distribution(
     sample_count = len(samples)
     return tuple(count / sample_count for count in counts)
 
+
 def transition_diagnostics(
     transition: tuple[tuple[float, ...], ...],
 ) -> dict[str, float | bool]:
@@ -488,9 +475,7 @@ def transition_diagnostics(
         for row in range(size)
         for column in range(size)
     )
-    minimum_diagonal = min(
-        transition[index][index] for index in range(size)
-    )
+    minimum_diagonal = min(transition[index][index] for index in range(size))
 
     return {
         "row_sum_error": row_sum_error,

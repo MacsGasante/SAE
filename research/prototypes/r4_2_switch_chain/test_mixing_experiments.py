@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from mixing_experiments import (
     empirical_state_distribution,
     empirical_tv_from_uniform,
@@ -84,9 +83,10 @@ def test_exact_initialization_sensitivity_is_zero_for_one_start(
 ) -> None:
     transition = exact_transition_matrix(toy_space)
 
-    assert exact_initialization_sensitivity(
-        transition, initial_indices=(0,), steps=10
-    ) == 0.0
+    assert (
+        exact_initialization_sensitivity(transition, initial_indices=(0,), steps=10)
+        == 0.0
+    )
 
 
 def test_distribution_distance_rejects_invalid_inputs() -> None:

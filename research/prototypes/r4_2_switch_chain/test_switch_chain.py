@@ -5,7 +5,6 @@ from __future__ import annotations
 import random
 
 import pytest
-
 from switch_chain import (
     enumerate_fixed_margin_states,
     exact_transition_matrix,
@@ -34,11 +33,14 @@ def test_valid_switch_changes_four_cells_and_preserves_margins(
     assert accepted is True
     assert switched != checkerboard_matrix
     assert margins(switched) == margins(checkerboard_matrix)
-    assert sum(
-        left != right
-        for old_row, new_row in zip(checkerboard_matrix, switched, strict=True)
-        for left, right in zip(old_row, new_row, strict=True)
-    ) == 4
+    assert (
+        sum(
+            left != right
+            for old_row, new_row in zip(checkerboard_matrix, switched, strict=True)
+            for left, right in zip(old_row, new_row, strict=True)
+        )
+        == 4
+    )
 
 
 def test_reverse_switch_restores_original_matrix(
@@ -110,7 +112,6 @@ def test_enumerator_rejects_incompatible_margins() -> None:
 def test_matrix_rejects_boolean_entries() -> None:
     with pytest.raises(ValueError, match="integer 0 or 1"):
         margins(((True, 0), (0, 1)))  # type: ignore[arg-type]
-
 
 
 def test_hamming_distance_counts_cell_differences() -> None:
@@ -210,7 +211,7 @@ def test_pairwise_profile_distance_rejects_different_column_margins() -> None:
     with pytest.raises(ValueError, match="column margins"):
         pairwise_cooccurrence_l1_distance(
             ((1, 1, 0), (0, 0, 1)),
-            ((1, 0, 1), (0, 1, 0)),
+            ((1, 1, 0), (0, 1, 0)),
         )
 
 
@@ -236,7 +237,7 @@ def test_exact_toy_chain_total_variation_distance_decreases() -> None:
     assert distances[0] == pytest.approx(1 - 1 / len(states))
     assert all(
         later <= earlier + 1e-12
-        for earlier, later in zip(distances, distances[1:], strict=True)
+        for earlier, later in zip(distances, distances[1:], strict=False)
     )
     assert distances[-1] < distances[0]
 
@@ -257,7 +258,6 @@ def test_total_variation_rejects_non_probability_distribution() -> None:
 
     with pytest.raises(ValueError, match="sum to one"):
         total_variation_from_uniform((0.2, 0.2))
-
 
 
 def test_simulated_chain_is_reproducible_and_preserves_margins(
@@ -283,7 +283,9 @@ def test_simulated_chain_is_reproducible_and_preserves_margins(
     assert first_samples == second_samples
     assert first_accepted == second_accepted
     assert len(first_samples) == 250
-    assert all(margins(sample) == margins(checkerboard_matrix) for sample in first_samples)
+    assert all(
+        margins(sample) == margins(checkerboard_matrix) for sample in first_samples
+    )
     assert 0 <= first_accepted <= 600
 
 
