@@ -262,7 +262,6 @@ def test_total_variation_rejects_non_probability_distribution() -> None:
         total_variation_from_uniform((0.2, 0.2))
 
 
-
 class ControlledRandom(random.Random):
     """Provide deterministic lazy/non-lazy proposals for outcome tests."""
 

@@ -36,9 +36,7 @@ def test_chain_run_is_reproducible_and_accounts_for_transitions(
     assert len(first.samples) == 100
     assert first.transition_count == 250
     assert (
-        first.lazy_holds
-        + first.rejected_proposals
-        + first.accepted_switches
+        first.lazy_holds + first.rejected_proposals + first.accepted_switches
         == first.transition_count
     )
     assert first.non_lazy_proposals == (
@@ -157,10 +155,7 @@ def test_chain_runner_classifies_all_transition_outcomes(
 
     assert result.transition_count == 600
     assert (
-        result.lazy_holds
-        + result.rejected_proposals
-        + result.accepted_switches
-        == 600
+        result.lazy_holds + result.rejected_proposals + result.accepted_switches == 600
     )
     assert result.lazy_holds > 0
     assert result.accepted_switches > 0
