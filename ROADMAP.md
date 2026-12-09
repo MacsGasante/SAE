@@ -78,6 +78,12 @@ This document describes the long-term evolution of the project.
   - End-to-end benchmark on a 4,314-draw historical Dataset: 2.777 s mean for 100 replicates, 8.740 s mean for 500, 16.673 s mean for 1,000 (three runs each); 85.25 s for 5,000 and 165.87 s for 10,000 (one run each). Maximum RSS remained approximately 26 MB.
   - Benchmark includes CLI startup, CSV import, fingerprinting, simulation, and report generation; it is not an isolated module benchmark. Full details and caveats are in `specifications/research/historical-null-model.md`.
   - The replicate count remains explicit. The benchmark does not define a universal default.
+- **R4.2 — Pairwise Number Association: research design approved; implementation not started.**
+  - Defines a conditional null model over binary draw-by-number matrices with fixed row sums (six numbers per draw) and fixed column sums (observed marginal frequencies).
+  - Proposes a lazy 2×2 switch Markov chain, pairwise co-occurrence statistics across all 4,005 pairs, separate reference and calibration streams, and explicit MCMC convergence/mixing diagnostics.
+  - The design is documented in `specifications/research/pairwise-association.md`.
+  - Before implementation, resolve the open design questions through focused prototypes: dispersed chain initialization, representative diagnostics, calibration/Type I error validation, tail precision, and feasibility on the representative historical Dataset.
+  - No production defaults or inferential claims are approved until the sampling method, diagnostics, and calibration are validated.
 - Implementation must not modify Kernel or Analytics contracts.
 - Research outputs must not be framed as predictions or betting recommendations.
 ---
