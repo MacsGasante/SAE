@@ -27,7 +27,7 @@ Their combinatorial cost makes them unsuitable for the historical Dataset.
 From the repository root:
 
 ```bash
-pytest research/prototypes/r4_2_switch_chain/test_switch_chain.py -q
+pytest research/prototypes/r4_2_switch_chain -q
 ```
 
 No new runtime dependency is introduced. The initial-state generator replays each seed independently from the same base matrix.
