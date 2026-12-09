@@ -11,6 +11,7 @@ by the SAE package.
 
 - immutable tuple-based binary matrices;
 - deterministic single-step randomization using an injected `random.Random`;
+- explicit classification of lazy holds, rejected proposals, and accepted switches;
 - exact enumeration of tiny fixed-margin state spaces;
 - exact transition-matrix construction for tiny spaces;
 - checks of symmetry, stochastic row sums, positive self-loops, and connectivity;
@@ -43,6 +44,10 @@ initial distribution. Total-variation distance from the exact uniform stationary
 distribution provides a finite-state mixing diagnostic without Monte Carlo noise.
 This calculation is intentionally limited to toy spaces.
 
+The chain runner reports lazy holds, rejected proposals, and accepted switches
+separately. Its proposal acceptance rate excludes lazy holds; its switch transition
+rate uses all transitions as the denominator.
+
 This prototype still does not implement burn-in selection, convergence diagnostics,
 effective sample size, reference/calibration streams, or p-values. Passing its tests
 validates only the tested mechanics on toy spaces; it does not establish mixing on the
@@ -51,11 +56,12 @@ historical Dataset.
 
 ## Empirical toy-chain experiments
 
-The prototype also exposes a reproducible single-chain runner with explicit
-burn-in proposal count, retained sample count, thinning interval, and seed.
-It returns the retained matrices and the accepted-switch count. The latter is
-reported as a count only: lazy stays and invalid proposals are not separately
-classified yet, so it must not be interpreted as a complete proposal diagnostic.
+The prototype exposes one reproducible single-chain runner in
+`mixing_experiments.py`, with explicit burn-in proposal count, retained sample
+count, thinning interval, and seed. It returns retained matrices and separate
+counts for lazy holds, rejected proposals, and accepted switches. The proposal
+acceptance rate excludes lazy holds; the switch transition rate includes them
+in its denominator.
 
 For enumerated toy spaces, retained samples can be mapped to an empirical
 state distribution and compared with the exact uniform stationary distribution
