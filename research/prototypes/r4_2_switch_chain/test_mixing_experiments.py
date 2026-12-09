@@ -170,7 +170,7 @@ def test_chain_runner_classifies_all_transition_outcomes(
 
 @pytest.mark.parametrize(
     ("initial_index", "seed"),
-    [(0, 41027), (-1, 41028)],
+    [(0, 41027), (5, 41028)],
 )
 def test_empirical_chain_distribution_is_close_to_exact_uniform(
     toy_space: tuple[tuple[tuple[int, ...], ...], ...],
