@@ -165,3 +165,26 @@ def test_chain_runner_classifies_all_transition_outcomes(
     )
     assert result.lazy_holds > 0
     assert result.accepted_switches > 0
+
+
+
+@pytest.mark.parametrize(
+    ("initial_index", "seed"),
+    [(0, 41027), (-1, 41028)],
+)
+def test_empirical_chain_distribution_is_close_to_exact_uniform(
+    toy_space: tuple[tuple[tuple[int, ...], ...], ...],
+    initial_index: int,
+    seed: int,
+) -> None:
+    result = run_chain(
+        toy_space[initial_index],
+        seed=seed,
+        burn_in=2_000,
+        sample_count=30_000,
+        thinning=2,
+    )
+
+    distance = empirical_tv_from_uniform(result.samples, toy_space)
+
+    assert 0 <= distance < 0.08
