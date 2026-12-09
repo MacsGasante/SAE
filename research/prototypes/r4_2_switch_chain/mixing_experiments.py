@@ -11,9 +11,10 @@ from dataclasses import dataclass
 
 from switch_chain import (
     BinaryMatrix,
+    TransitionOutcome,
     distribution_after_steps,
     margins,
-    random_step,
+    random_step_with_outcome,
     total_variation_from_uniform,
     validate_matrix,
 )
@@ -25,10 +26,12 @@ class ChainRun:
 
     samples: tuple[BinaryMatrix, ...]
     transition_count: int
+    lazy_holds: int
+    rejected_proposals: int
     accepted_switches: int
 
     @property
-    def accepted_transition_rate(self) -> float:
+    def switch_transition_rate(self) -> float:
         """Fraction of all transitions that changed the state by a switch."""
         if self.transition_count == 0:
             return 0.0
@@ -61,26 +64,36 @@ def run_chain(
 
     generator = random.Random(seed)
     state = initial_state
+    lazy_holds = 0
+    rejected_proposals = 0
     accepted_switches = 0
     samples: list[BinaryMatrix] = []
 
     for _ in range(burn_in):
-        state, accepted = random_step(state, generator)
-        accepted_switches += accepted
+        state, outcome = random_step_with_outcome(state, generator)
+        lazy_holds += outcome is TransitionOutcome.LAZY_HOLD
+        rejected_proposals += outcome is TransitionOutcome.REJECTED_PROPOSAL
+        accepted_switches += outcome is TransitionOutcome.ACCEPTED_SWITCH
 
     for _ in range(sample_count):
         for _ in range(thinning):
-            state, accepted = random_step(state, generator)
-            accepted_switches += accepted
+            state, outcome = random_step_with_outcome(state, generator)
+            lazy_holds += outcome is TransitionOutcome.LAZY_HOLD
+            rejected_proposals += outcome is TransitionOutcome.REJECTED_PROPOSAL
+            accepted_switches += outcome is TransitionOutcome.ACCEPTED_SWITCH
         samples.append(state)
 
     transition_count = burn_in + sample_count * thinning
+    if lazy_holds + rejected_proposals + accepted_switches != transition_count:
+        raise AssertionError("transition accounting is inconsistent.")
     if margins(state) != margins(initial_state):
         raise AssertionError("chain changed fixed margins.")
 
     return ChainRun(
         samples=tuple(samples),
         transition_count=transition_count,
+        lazy_holds=lazy_holds,
+        rejected_proposals=rejected_proposals,
         accepted_switches=accepted_switches,
     )
 
