@@ -6,12 +6,12 @@ import random
 
 import pytest
 from switch_chain import (
+    TransitionOutcome,
     enumerate_fixed_margin_states,
     exact_transition_matrix,
     margins,
     random_step,
     random_step_with_outcome,
-    TransitionOutcome,
     switch_at,
     transition_diagnostics,
 )
