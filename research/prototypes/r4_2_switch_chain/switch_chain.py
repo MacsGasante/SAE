@@ -6,7 +6,7 @@ This module is exploratory research code, not part of the SAE runtime package.
 from __future__ import annotations
 
 import random
-from enum import Enum
+from enum import StrEnum
 from itertools import combinations, product
 from math import ceil
 
@@ -98,7 +98,7 @@ def switch_at(
     return switched, True
 
 
-class TransitionOutcome(str, Enum):
+class TransitionOutcome(StrEnum):
     """Classification of one attempted Markov-chain transition."""
 
     LAZY_HOLD = "lazy_hold"
