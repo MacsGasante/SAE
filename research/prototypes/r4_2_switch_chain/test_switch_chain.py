@@ -212,3 +212,48 @@ def test_pairwise_profile_distance_rejects_different_column_margins() -> None:
             ((1, 1, 0), (0, 0, 1)),
             ((1, 0, 1), (0, 1, 0)),
         )
+
+
+def test_exact_toy_chain_total_variation_distance_decreases() -> None:
+    from switch_chain import (
+        distribution_after_steps,
+        total_variation_from_uniform,
+    )
+
+    states = enumerate_fixed_margin_states(3, 3, 2, (2, 2, 2))
+    transition = exact_transition_matrix(states)
+    distances = tuple(
+        total_variation_from_uniform(
+            distribution_after_steps(
+                transition,
+                initial_index=0,
+                steps=steps,
+            )
+        )
+        for steps in (0, 1, 2, 5, 10, 25, 50)
+    )
+
+    assert distances[0] == pytest.approx(1 - 1 / len(states))
+    assert all(
+        later <= earlier + 1e-12
+        for earlier, later in zip(distances, distances[1:], strict=True)
+    )
+    assert distances[-1] < distances[0]
+
+
+def test_exact_distribution_rejects_invalid_transition_matrix() -> None:
+    from switch_chain import distribution_after_steps
+
+    with pytest.raises(ValueError, match="row-stochastic"):
+        distribution_after_steps(
+            ((0.2, 0.2), (0.5, 0.5)),
+            initial_index=0,
+            steps=1,
+        )
+
+
+def test_total_variation_rejects_non_probability_distribution() -> None:
+    from switch_chain import total_variation_from_uniform
+
+    with pytest.raises(ValueError, match="sum to one"):
+        total_variation_from_uniform((0.2, 0.2))
