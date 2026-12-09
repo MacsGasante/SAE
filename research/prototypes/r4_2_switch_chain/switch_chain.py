@@ -6,6 +6,7 @@ This module is exploratory research code, not part of the SAE runtime package.
 from __future__ import annotations
 
 import random
+from math import ceil
 from itertools import combinations, product
 
 BinaryMatrix = tuple[tuple[int, ...], ...]
@@ -207,8 +208,8 @@ def generate_initial_states(
     ):
         raise ValueError("minimum_hamming_fraction must be in (0, 1].")
 
-    minimum_distance = int(
-        (row_count * column_count * minimum_hamming_fraction) + 0.999999999
+    minimum_distance = ceil(
+        row_count * column_count * minimum_hamming_fraction
     )
     states: list[BinaryMatrix] = []
     for seed in seeds:
@@ -222,7 +223,10 @@ def generate_initial_states(
                 f"seed {seed} did not reach the required Hamming distance "
                 f"of {minimum_distance} cells from the base state."
             )
-        if any(hamming_distance(state, previous) < minimum_distance for previous in states):
+        if any(
+            hamming_distance(state, previous) < minimum_distance
+            for previous in states
+        ):
             raise ValueError(
                 f"seed {seed} did not reach the required distance from "
                 "every previously generated initial state."
