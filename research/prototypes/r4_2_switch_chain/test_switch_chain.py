@@ -1,0 +1,112 @@
+"""Tests for the standalone R4.2 switch-chain prototype."""
+
+from __future__ import annotations
+
+import random
+
+import pytest
+
+from switch_chain import (
+    enumerate_fixed_margin_states,
+    exact_transition_matrix,
+    margins,
+    random_step,
+    switch_at,
+    transition_diagnostics,
+)
+
+
+@pytest.fixture
+def checkerboard_matrix() -> tuple[tuple[int, ...], ...]:
+    return (
+        (1, 0, 0, 1),
+        (0, 1, 1, 0),
+        (1, 0, 1, 0),
+        (0, 1, 0, 1),
+    )
+
+
+def test_valid_switch_changes_four_cells_and_preserves_margins(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    switched, accepted = switch_at(checkerboard_matrix, 0, 1, 0, 1)
+
+    assert accepted is True
+    assert switched != checkerboard_matrix
+    assert margins(switched) == margins(checkerboard_matrix)
+    assert sum(
+        left != right
+        for old_row, new_row in zip(checkerboard_matrix, switched, strict=True)
+        for left, right in zip(old_row, new_row, strict=True)
+    ) == 4
+
+
+def test_reverse_switch_restores_original_matrix(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    switched, accepted = switch_at(checkerboard_matrix, 0, 1, 0, 1)
+    restored, reverse_accepted = switch_at(switched, 0, 1, 0, 1)
+
+    assert accepted is True
+    assert reverse_accepted is True
+    assert restored == checkerboard_matrix
+
+
+def test_non_checkerboard_proposal_is_self_transition(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    unchanged, accepted = switch_at(checkerboard_matrix, 0, 2, 0, 1)
+
+    assert accepted is False
+    assert unchanged is checkerboard_matrix
+
+
+def test_random_steps_preserve_all_margins(
+    checkerboard_matrix: tuple[tuple[int, ...], ...],
+) -> None:
+    generator = random.Random(1729)
+    expected_margins = margins(checkerboard_matrix)
+    state = checkerboard_matrix
+
+    for _ in range(10_000):
+        state, _ = random_step(state, generator)
+        assert margins(state) == expected_margins
+
+
+@pytest.mark.parametrize(
+    ("row_count", "column_count", "row_sum", "column_sums", "expected_count"),
+    [
+        (3, 3, 2, (2, 2, 2), 6),
+        (4, 4, 2, (2, 2, 2, 2), 90),
+        (3, 4, 2, (2, 1, 2, 1), 15),
+        (4, 3, 1, (2, 1, 1), 12),
+    ],
+)
+def test_exact_toy_state_spaces_are_connected_and_have_symmetric_kernels(
+    row_count: int,
+    column_count: int,
+    row_sum: int,
+    column_sums: tuple[int, ...],
+    expected_count: int,
+) -> None:
+    states = enumerate_fixed_margin_states(
+        row_count, column_count, row_sum, column_sums
+    )
+    transition = exact_transition_matrix(states)
+    diagnostics = transition_diagnostics(transition)
+
+    assert len(states) == expected_count
+    assert diagnostics["row_sum_error"] < 1e-12
+    assert diagnostics["symmetry_error"] < 1e-12
+    assert diagnostics["minimum_diagonal"] > 0
+    assert diagnostics["connected"] is True
+
+
+def test_enumerator_rejects_incompatible_margins() -> None:
+    with pytest.raises(ValueError, match="incompatible"):
+        enumerate_fixed_margin_states(3, 3, 2, (1, 1, 1))
+
+
+def test_matrix_rejects_boolean_entries() -> None:
+    with pytest.raises(ValueError, match="integer 0 or 1"):
+        margins(((True, 0), (0, 1)))  # type: ignore[arg-type]
