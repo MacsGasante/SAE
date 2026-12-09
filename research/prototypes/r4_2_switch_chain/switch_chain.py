@@ -403,6 +403,77 @@ def total_variation_from_uniform(
     )
 
 
+
+def simulate_chain(
+    initial_state: BinaryMatrix,
+    *,
+    seed: int,
+    burn_in_proposals: int,
+    sample_count: int,
+    thinning: int,
+) -> tuple[tuple[BinaryMatrix, ...], int]:
+    """Run one reproducible chain and retain states at an explicit schedule.
+
+    Returns retained states and the number of accepted switches. The acceptance
+    count is not an acceptance probability: all lazy stays and invalid proposals
+    remain in the denominator of the proposal count.
+    """
+    validate_matrix(initial_state)
+    if type(seed) is not int:
+        raise ValueError("seed must be an integer.")
+    if type(burn_in_proposals) is not int or burn_in_proposals < 0:
+        raise ValueError("burn_in_proposals must be a non-negative integer.")
+    if type(sample_count) is not int or sample_count < 1:
+        raise ValueError("sample_count must be a positive integer.")
+    if type(thinning) is not int or thinning < 1:
+        raise ValueError("thinning must be a positive integer.")
+
+    generator = random.Random(seed)
+    state = initial_state
+    accepted_switches = 0
+
+    for _ in range(burn_in_proposals):
+        state, accepted = random_step(state, generator)
+        accepted_switches += accepted
+
+    retained: list[BinaryMatrix] = []
+    for _ in range(sample_count):
+        for _ in range(thinning):
+            state, accepted = random_step(state, generator)
+            accepted_switches += accepted
+        retained.append(state)
+
+    return tuple(retained), accepted_switches
+
+
+def empirical_state_distribution(
+    samples: tuple[BinaryMatrix, ...],
+    state_space: tuple[BinaryMatrix, ...],
+) -> tuple[float, ...]:
+    """Return empirical probabilities in the supplied exact state-space order."""
+    if not samples:
+        raise ValueError("samples must not be empty.")
+    if not state_space or len(set(state_space)) != len(state_space):
+        raise ValueError("state_space must be non-empty and contain unique states.")
+
+    shape = validate_matrix(state_space[0])
+    expected_margins = margins(state_space[0])
+    if any(
+        validate_matrix(state) != shape or margins(state) != expected_margins
+        for state in state_space
+    ):
+        raise ValueError("state_space matrices must share shape and margins.")
+
+    state_indices = {state: index for index, state in enumerate(state_space)}
+    counts = [0] * len(state_space)
+    for sample in samples:
+        if sample not in state_indices:
+            raise ValueError("every sample must belong to state_space.")
+        counts[state_indices[sample]] += 1
+
+    sample_count = len(samples)
+    return tuple(count / sample_count for count in counts)
+
 def transition_diagnostics(
     transition: tuple[tuple[float, ...], ...],
 ) -> dict[str, float | bool]:
