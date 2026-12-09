@@ -144,7 +144,6 @@ def test_chain_run_rejects_invalid_sampling_parameters(
         )
 
 
-
 def test_chain_runner_classifies_all_transition_outcomes(
     toy_space: tuple[tuple[tuple[int, ...], ...], ...],
 ) -> None:
@@ -165,7 +164,6 @@ def test_chain_runner_classifies_all_transition_outcomes(
     )
     assert result.lazy_holds > 0
     assert result.accepted_switches > 0
-
 
 
 @pytest.mark.parametrize(
