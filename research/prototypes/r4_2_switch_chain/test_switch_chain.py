@@ -139,14 +139,14 @@ def test_pairwise_profile_distance_compares_matrices_with_same_margins() -> None
         (0, 1, 0, 1),
     )
     right = (
-        (1, 0, 1, 0),
-        (0, 1, 0, 1),
-        (1, 0, 0, 1),
-        (0, 1, 1, 0),
+        (1, 1, 0, 0),
+        (1, 1, 0, 0),
+        (0, 0, 1, 1),
+        (0, 0, 1, 1),
     )
 
     assert margins(left) == margins(right)
-    assert pairwise_cooccurrence_l1_distance(left, right) == 4
+    assert pairwise_cooccurrence_l1_distance(left, right) == 6
 
 
 def test_perturbation_is_reproducible_and_preserves_margins(
