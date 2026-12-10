@@ -8,10 +8,9 @@ from __future__ import annotations
 from math import isfinite, sqrt
 from numbers import Real
 from statistics import NormalDist
-from typing import TypeAlias
 
-ScalarSeries: TypeAlias = tuple[float, ...]
-Chains: TypeAlias = tuple[ScalarSeries, ...]
+type ScalarSeries = tuple[float, ...]
+type Chains = tuple[ScalarSeries, ...]
 
 
 def _validated_series(values: object, *, name: str) -> ScalarSeries:
