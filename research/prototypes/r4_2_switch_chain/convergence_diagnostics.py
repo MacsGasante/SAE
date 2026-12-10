@@ -78,9 +78,7 @@ def rank_normalize(values: object) -> ScalarSeries:
 
     normal = NormalDist()
     denominator = count - 1 / 4
-    return tuple(
-        normal.inv_cdf((rank - 3 / 8) / denominator) for rank in ranks
-    )
+    return tuple(normal.inv_cdf((rank - 3 / 8) / denominator) for rank in ranks)
 
 
 def _classical_rhat(chains: Chains) -> float | None:
@@ -96,18 +94,18 @@ def _classical_rhat(chains: Chains) -> float | None:
         for chain, mean in zip(chains, means, strict=True)
     )
     within = sum(variances) / chain_count
-    between = draw_count * sum(
-        (mean - sum(means) / chain_count) ** 2 for mean in means
-    ) / (chain_count - 1)
+    between = (
+        draw_count
+        * sum((mean - sum(means) / chain_count) ** 2 for mean in means)
+        / (chain_count - 1)
+    )
 
     if within == 0:
         if between == 0:
             return None
         return float("inf")
 
-    variance_estimate = (
-        (draw_count - 1) / draw_count * within + between / draw_count
-    )
+    variance_estimate = (draw_count - 1) / draw_count * within + between / draw_count
     return sqrt(variance_estimate / within)
 
 
@@ -139,9 +137,7 @@ def rank_normalized_split_rhat(chains: object) -> float | None:
     folded = tuple(abs(value - median) for value in pooled)
     folded_values = rank_normalize(folded)
     folded_chains: Chains = tuple(
-        tuple(
-            folded_values[index * rank_count : (index + 1) * rank_count]
-        )
+        tuple(folded_values[index * rank_count : (index + 1) * rank_count])
         for index in range(len(split))
     )
     folded_rhat = _classical_rhat(folded_chains)

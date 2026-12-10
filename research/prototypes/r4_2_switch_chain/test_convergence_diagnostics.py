@@ -5,7 +5,6 @@ from __future__ import annotations
 from statistics import NormalDist
 
 import pytest
-
 from convergence_diagnostics import (
     rank_normalize,
     rank_normalized_split_rhat,
@@ -20,9 +19,7 @@ def test_rank_normalization_uses_average_ranks_for_ties() -> None:
 
     normal = NormalDist()
     ranks = (1.0, 2.5, 2.5, 4.0)
-    expected = tuple(
-        normal.inv_cdf((rank - 3 / 8) / (4 - 1 / 4)) for rank in ranks
-    )
+    expected = tuple(normal.inv_cdf((rank - 3 / 8) / (4 - 1 / 4)) for rank in ranks)
     assert actual == pytest.approx(expected)
 
 
