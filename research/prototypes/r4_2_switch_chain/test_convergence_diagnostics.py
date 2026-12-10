@@ -88,7 +88,9 @@ def test_split_chains_discards_central_draw_for_odd_length() -> None:
         ((1.0, 2.0, 3.0, "4"),) * 4,
     ],
 )
-def test_split_chains_rejects_invalid_input(chains: tuple[tuple[object, ...], ...]) -> None:
+def test_split_chains_rejects_invalid_input(
+    chains: tuple[tuple[object, ...], ...],
+) -> None:
     with pytest.raises(ValueError):
         split_chains(chains)  # type: ignore[arg-type]
 
